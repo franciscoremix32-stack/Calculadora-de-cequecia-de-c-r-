@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Sequências</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #1e1e1e;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .btn {
+            padding: 20px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        .btn-black { background-color: #000; color: #fff; border: 2px solid #555; }
+        .btn-red { background-color: #ff3b30; color: #fff; }
+        .btn-clear { background-color: #555; color: #fff; padding: 10px 20px; font-size: 14px;}
+        
+        #historico {
+            margin: 20px auto;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 8px;
+            min-height: 50px;
+            max-width: 400px;
+            word-wrap: break-word;
+        }
+        .bola {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            margin: 5px;
+        }
+        .bola-preta { background-color: #000; border: 1px solid #fff; }
+        .bola-vermelha { background-color: #ff3b30; }
+        
+        #previsao {
+            font-size: 24px;
+            margin-top: 30px;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        .alerta-preto { background-color: #000; color: #fff; border: 2px solid #fff; }
+        .alerta-vermelho { background-color: #ff3b30; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <h2>Analisador de Cores</h2>
+    <p>Clique na cor que saiu para alimentar o histórico:</p>
+
+    <button class="btn btn-black" onclick="adicionarCor('preta')">PRETA</button>
+    <button class="btn btn-red" onclick="adicionarCor('vermelha')">VERMELHA</button>
+
+    <h3>Histórico Recente (Últimas 10):</h3>
+    <div id="historico">Nenhuma cor registrada ainda.</div>
+    <button class="btn btn-clear" onclick="limparHistorico()">Limpar Tudo</button>
+
+    <hr style="border: 1px solid #333; margin: 30px 0;">
+
+    <div>Sua próxima cor provável:</div>
+    <div id="previsao">Aguardando dados...</div>
+
+    <script>
+        let historicoCores = [];
+
+        function adicionarCor(cor) {
+            historicoCores.push(cor);
+            if (historicoCores.length > 10) {
+                historicoCores.shift(); // Mantém apenas as últimas 10 para análise curta
+            }
+            atualizarPainel();
+            calcularProxima();
+        }
+
+        function limparHistorico() {
+            historicoCores = [];
+            document.getElementById('historico').innerHTML = "Nenhuma cor registrada ainda.";
+            document.getElementById('previsao').className = "";
+            document.getElementById('previsao').innerText = "Aguardando dados...";
+        }
+
+        function atualizarPainel() {
+            const painel = document.getElementById('historico');
+            painel.innerHTML = '';
+            
+            historicoCores.forEach(cor => {
+                const bola = document.createElement('div');
+                bola.className = `bola bola-${cor === 'preta' ? 'preta' : 'vermelha'}`;
+                painel.appendChild(bola);
+            });
+        }
+
+        function calcularProxima() {
+            if (historicoCores.length < 3) {
+                document.getElementById('previsao').innerText = "Insira pelo menos 3 cores...";
+                document.getElementById('previsao').className = "";
+                return;
+            }
+
+            // Contagem simples para quebrar tendências repetitivas
+            let pretas = historicoCores.filter(c => c === 'preta').length;
+            let vermelhas = historicoCores.filter(c => c === 'vermelha').length;
+            
+            const previsaoDiv = document.getElementById('previsao');
+            
+            // Lógica básica de inversão de tendência (Martingale/Intermitência)
+            // Se saiu muito uma cor, a probabilidade matemática teórica (em eventos independentes) não muda, 
+            // mas o simulador sugere a minoria buscando a quebra da sequência.
+            if (pretas > vermelhas) {
+                previsaoDiv.innerText = "VERMELHA";
+                previsaoDiv.className = "alerta-vermelho";
+            } else if (vermelhas > pretas) {
+                previsaoDiv.innerText = "PRETA";
+                previsaoDiv.className = "alerta-preto";
+            } else {
+                // Se estiver empatado, sugere o oposto da última que saiu
+                let ultima = historicoCores[historicoCores.length - 1];
+                if (ultima === 'preta') {
+                    previsaoDiv.innerText = "VERMELHA";
+                    previsaoDiv.className = "alerta-vermelho";
+                } else {
+                    previsaoDiv.innerText = "PRETA";
+                    previsaoDiv.className = "alerta-preto";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
